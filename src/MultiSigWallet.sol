@@ -42,7 +42,6 @@ interface IERC20 {
 }
 
 contract MultiSigWallet {
-
     /*//////////////////////////////////////////////////////////////
                                  ERRORS
     //////////////////////////////////////////////////////////////*/
@@ -61,19 +60,26 @@ contract MultiSigWallet {
     error ExecutionFailed();
     error TokenTransferFailed();
     error SpendingLimitExceeded(uint256 requested, uint256 available);
-    error OnlySelf();           // for owner management functions
+    error OnlySelf(); // for owner management functions
     error Reentrancy();
     error InvalidSignature();
     error SignatureExpired();
     error DuplicateSigner(address signer);
-
 
     /*//////////////////////////////////////////////////////////////
                                  EVENTS
     //////////////////////////////////////////////////////////////*/
 
     event Deposit(address indexed sender, uint256 amount, uint256 balance);
-    event TransactionProposed(uint256 indexed txIndex, address indexed proposer, address indexed to, uint256 value, bytes data, address token, uint256 nonce);
+    event TransactionProposed(
+        uint256 indexed txIndex,
+        address indexed proposer,
+        address indexed to,
+        uint256 value,
+        bytes data,
+        address token,
+        uint256 nonce
+    );
     event TransactionSigned(uint256 indexed txIndex, address indexed signer);
     event TransactionExecuted(uint256 indexed txIndex, address indexed executor);
     event TransactionCancelled(uint256 indexed txIndex, address indexed canceller);
@@ -84,7 +90,6 @@ contract MultiSigWallet {
     event SpendingLimitChanged(uint256 newLimit, uint256 newPeriod);
     event SpendingLimitUsed(address indexed owner, uint256 amount, address indexed to);
     event ERC20Sent(address indexed token, address indexed to, uint256 amount);
-
 
     // =========================================================
     // EIP-712 TYPED SIGNATURES
@@ -102,10 +107,8 @@ contract MultiSigWallet {
 
     /// @dev Typehash for the Transaction struct used in EIP-712 signing
     /// keccak256 of the struct type string
-    bytes32 public constant TRANSACTION_TYPEHASH = keccak256(
-        "Transaction(address to,uint256 value,bytes data,address token,uint256 nonce,uint256 deadline)"
-    );
-
+    bytes32 public constant TRANSACTION_TYPEHASH =
+        keccak256("Transaction(address to,uint256 value,bytes data,address token,uint256 nonce,uint256 deadline)");
 
     /*//////////////////////////////////////////////////////////////
                             STATE VARIABLES
@@ -156,14 +159,13 @@ contract MultiSigWallet {
         bool executed;
         bool cancelled;
         uint256 numSignatures;
-        uint256 readyTime;      // 0 until threshold met; then block.timestamp + timelockDelay
+        uint256 readyTime; // 0 until threshold met; then block.timestamp + timelockDelay
     }
 
     Transaction[] public transactions;
 
     /// @dev signers[txIndex][ownerAddress] = true if they signed
     mapping(uint256 => mapping(address => bool)) public hasSigned;
-
 
     /*//////////////////////////////////////////////////////////////
                                MODIFIERS
@@ -202,7 +204,6 @@ contract MultiSigWallet {
         _reentrancyStatus = _NOT_ENTERED;
     }
 
-
     /*//////////////////////////////////////////////////////////////
                               CONSTRUCTOR
     //////////////////////////////////////////////////////////////*/
@@ -222,8 +223,9 @@ contract MultiSigWallet {
         uint256 _spendingPeriod
     ) {
         if (_owners.length == 0) revert InvalidOwner();
-        if (_threshold == 0 || _threshold > _owners.length)
+        if (_threshold == 0 || _threshold > _owners.length) {
             revert InvalidThreshold(_threshold, _owners.length);
+        }
 
         for (uint256 i = 0; i < _owners.length; i++) {
             address owner = _owners[i];
@@ -243,19 +245,20 @@ contract MultiSigWallet {
         // EIP-712 domain separator
         // Encodes: contract name, version, chainId, contract address
         // This makes signatures unique to this exact contract deployment
-        DOMAIN_SEPARATOR = keccak256(abi.encode(
-            keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
-            keccak256("AdvancedMultiSigWallet"),
-            keccak256("1"),
-            block.chainid,
-            address(this)
-        ));
+        DOMAIN_SEPARATOR = keccak256(
+            abi.encode(
+                keccak256("EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)"),
+                keccak256("AdvancedMultiSigWallet"),
+                keccak256("1"),
+                block.chainid,
+                address(this)
+            )
+        );
     }
 
     receive() external payable {
         emit Deposit(msg.sender, msg.value, address(this).balance);
     }
-
 
     /*//////////////////////////////////////////////////////////////
                               CONSTRUCTOR
@@ -270,35 +273,34 @@ contract MultiSigWallet {
      * @param _token    address(0) for ETH, token contract address for ERC-20
      * @param _deadline Unix timestamp after which signatures are invalid
      */
-    function proposeTransaction(
-        address _to,
-        uint256 _value,
-        bytes memory _data,
-        address _token,
-        uint256 _deadline
-    ) external onlyOwner returns (uint256 txIndex) {
+    function proposeTransaction(address _to, uint256 _value, bytes memory _data, address _token, uint256 _deadline)
+        external
+        onlyOwner
+        returns (uint256 txIndex)
+    {
         if (_to == address(0)) revert ZeroAddress();
         if (_deadline <= block.timestamp) revert SignatureExpired();
 
         txIndex = transactions.length;
         uint256 txNonce = nonce++;
 
-        transactions.push(Transaction({
-            to: _to,
-            value: _value,
-            data: _data,
-            token: _token,
-            nonce: txNonce,
-            deadline: _deadline,
-            executed: false,
-            cancelled: false,
-            numSignatures: 0,
-            readyTime: 0
-        }));
+        transactions.push(
+            Transaction({
+                to: _to,
+                value: _value,
+                data: _data,
+                token: _token,
+                nonce: txNonce,
+                deadline: _deadline,
+                executed: false,
+                cancelled: false,
+                numSignatures: 0,
+                readyTime: 0
+            })
+        );
 
         emit TransactionProposed(txIndex, msg.sender, _to, _value, _data, _token, txNonce);
     }
-
 
     /*//////////////////////////////////////////////////////////////
                           CORE-SIGN: ON-CHAIN
@@ -332,7 +334,6 @@ contract MultiSigWallet {
         emit TransactionSigned(_txIndex, msg.sender);
     }
 
-
     /*//////////////////////////////////////////////////////////////
                  CORE - EXECUTE WITH EIP-712 SIGNATURES
     //////////////////////////////////////////////////////////////*/
@@ -351,10 +352,7 @@ contract MultiSigWallet {
      * @param _txIndex  The transaction to execute
      * @param _sigs     Array of EIP-712 signatures (65 bytes each: r, s, v)
      */
-    function executeWithSignatures(
-        uint256 _txIndex,
-        bytes[] calldata _sigs
-    )
+    function executeWithSignatures(uint256 _txIndex, bytes[] calldata _sigs)
         external
         onlyOwner
         txExists(_txIndex)
@@ -412,20 +410,21 @@ contract MultiSigWallet {
         Transaction storage txn = transactions[_txIndex];
 
         if (block.timestamp > txn.deadline) revert SignatureExpired();
-        if (txn.numSignatures < threshold)
+        if (txn.numSignatures < threshold) {
             revert NotEnoughSignatures(txn.numSignatures, threshold);
+        }
 
         // Enforce timelock
         if (txn.readyTime == 0) revert TimelockNotExpired(0, block.timestamp);
-        if (block.timestamp < txn.readyTime)
+        if (block.timestamp < txn.readyTime) {
             revert TimelockNotExpired(txn.readyTime, block.timestamp);
+        }
 
         txn.executed = true;
         _execute(txn);
 
         emit TransactionExecuted(_txIndex, msg.sender);
     }
-
 
     /*//////////////////////////////////////////////////////////////
            SPENDING LIMIT - SIGNLE OWNER, NO MULTISIG NEEDED
@@ -439,11 +438,7 @@ contract MultiSigWallet {
      * @param _to     Recipient
      * @param _amount ETH in wei
      */
-    function spendWithLimit(address payable _to, uint256 _amount)
-        external
-        onlyOwner
-        nonReentrant
-    {
+    function spendWithLimit(address payable _to, uint256 _amount) external onlyOwner nonReentrant {
         if (spendingLimit == 0) revert SpendingLimitExceeded(_amount, 0);
         if (_to == address(0)) revert ZeroAddress();
 
@@ -463,7 +458,6 @@ contract MultiSigWallet {
 
         emit SpendingLimitUsed(msg.sender, _amount, _to);
     }
-
 
     /*//////////////////////////////////////////////////////////////
                                  CANCEL
@@ -488,7 +482,6 @@ contract MultiSigWallet {
         emit TransactionCancelled(_txIndex, msg.sender);
     }
 
-
     // =========================================================
     // OWNER MANAGEMENT
     // These functions can ONLY be called via executeTransaction
@@ -511,8 +504,9 @@ contract MultiSigWallet {
     function removeOwner(address _owner) external onlySelf {
         if (!isOwner[_owner]) revert NotOwner();
         // Can't remove if it would make threshold unreachable
-        if (owners.length - 1 < threshold)
+        if (owners.length - 1 < threshold) {
             revert InvalidThreshold(threshold, owners.length - 1);
+        }
 
         isOwner[_owner] = false;
 
@@ -530,8 +524,9 @@ contract MultiSigWallet {
 
     /// @notice Change the threshold. Must be called via multisig.
     function changeThreshold(uint256 _threshold) external onlySelf {
-        if (_threshold == 0 || _threshold > owners.length)
+        if (_threshold == 0 || _threshold > owners.length) {
             revert InvalidThreshold(_threshold, owners.length);
+        }
         threshold = _threshold;
         emit ThresholdChanged(_threshold);
     }
@@ -550,7 +545,6 @@ contract MultiSigWallet {
         periodStart = block.timestamp;
         emit SpendingLimitChanged(_limit, _period);
     }
-
 
     /*//////////////////////////////////////////////////////////////
                                 HELPERS
@@ -580,15 +574,17 @@ contract MultiSigWallet {
      * with other signing formats.
      */
     function _getTransactionHash(Transaction storage txn) internal view returns (bytes32) {
-        bytes32 structHash = keccak256(abi.encode(
-            TRANSACTION_TYPEHASH,
-            txn.to,
-            txn.value,
-            keccak256(txn.data), // bytes must be hashed separately in EIP-712
-            txn.token,
-            txn.nonce,
-            txn.deadline
-        ));
+        bytes32 structHash = keccak256(
+            abi.encode(
+                TRANSACTION_TYPEHASH,
+                txn.to,
+                txn.value,
+                keccak256(txn.data), // bytes must be hashed separately in EIP-712
+                txn.token,
+                txn.nonce,
+                txn.deadline
+            )
+        );
 
         // Final EIP-712 hash
         return keccak256(abi.encodePacked("\x19\x01", DOMAIN_SEPARATOR, structHash));
@@ -629,7 +625,6 @@ contract MultiSigWallet {
         return signer;
     }
 
-
     /*//////////////////////////////////////////////////////////////
                              VIEW FUNCTIONS
     //////////////////////////////////////////////////////////////*/
@@ -642,11 +637,7 @@ contract MultiSigWallet {
         return transactions.length;
     }
 
-    function getTransaction(uint256 _txIndex)
-        external
-        view
-        returns (Transaction memory)
-    {
+    function getTransaction(uint256 _txIndex) external view returns (Transaction memory) {
         return transactions[_txIndex];
     }
 

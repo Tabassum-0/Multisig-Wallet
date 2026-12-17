@@ -13,7 +13,6 @@ import "../mocks/MockERC20.sol";
  * This base contract is inherited by all test files.
  */
 abstract contract MultiSigTestBase is Test {
-
     // ── Contracts ─────────────────────────────────────────────
     MultiSigWallet internal wallet;
     MockERC20 internal token;
@@ -35,15 +34,15 @@ abstract contract MultiSigTestBase is Test {
 
     // ── Default config ────────────────────────────────────────
     uint256 internal constant THRESHOLD = 2;
-    uint256 internal constant TIMELOCK  = 1 hours;
+    uint256 internal constant TIMELOCK = 1 hours;
     uint256 internal constant SPEND_LIM = 1 ether;
     uint256 internal constant SPEND_PER = 1 days;
     uint256 internal constant DEADLINE_OFFSET = 1 days; // deadline = now + this
 
     function setUp() public virtual {
-        owner1   = vm.addr(PK1);
-        owner2   = vm.addr(PK2);
-        owner3   = vm.addr(PK3);
+        owner1 = vm.addr(PK1);
+        owner2 = vm.addr(PK2);
+        owner3 = vm.addr(PK3);
         nonOwner = vm.addr(PK4);
         recipient = makeAddr("recipient");
 
@@ -52,13 +51,7 @@ abstract contract MultiSigTestBase is Test {
         owners[1] = owner2;
         owners[2] = owner3;
 
-        wallet = new MultiSigWallet(
-            owners,
-            THRESHOLD,
-            TIMELOCK,
-            SPEND_LIM,
-            SPEND_PER
-        );
+        wallet = new MultiSigWallet(owners, THRESHOLD, TIMELOCK, SPEND_LIM, SPEND_PER);
 
         // Fund the wallet
         vm.deal(address(wallet), 100 ether);
@@ -70,7 +63,6 @@ abstract contract MultiSigTestBase is Test {
         failToken = new FailingERC20();
     }
 
-
     // =========================================================
     // HELPERS
     // =========================================================
@@ -78,17 +70,13 @@ abstract contract MultiSigTestBase is Test {
     /// @dev Propose a simple ETH transfer as owner1, return txIndex
     function _proposeETH(address to, uint256 value) internal returns (uint256) {
         vm.prank(owner1);
-        return wallet.proposeTransaction(
-            to, value, "", address(0), block.timestamp + DEADLINE_OFFSET
-        );
+        return wallet.proposeTransaction(to, value, "", address(0), block.timestamp + DEADLINE_OFFSET);
     }
 
     /// @dev Propose an ERC-20 transfer as owner1, return txIndex
     function _proposeToken(address to, uint256 amount, address tkn) internal returns (uint256) {
         vm.prank(owner1);
-        return wallet.proposeTransaction(
-            to, amount, "", tkn, block.timestamp + DEADLINE_OFFSET
-        );
+        return wallet.proposeTransaction(to, amount, "", tkn, block.timestamp + DEADLINE_OFFSET);
     }
 
     /// @dev Have owner sign a tx on-chain

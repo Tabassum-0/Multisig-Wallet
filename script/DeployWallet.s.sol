@@ -15,14 +15,16 @@ contract DeployMultiSig is Script {
         address owner3 = vm.envAddress("OWNER3");
 
         address[] memory owners = new address[](3);
-        owners[0] = owner1; owners[1] = owner2; owners[2] = owner3;
+        owners[0] = owner1;
+        owners[1] = owner2;
+        owners[2] = owner3;
 
         MultiSigWallet wallet = new MultiSigWallet(
             owners,
-            2,          // threshold
-            1 hours,    // timelock delay
-            0.5 ether,  // spending limit
-            1 days      // spending period
+            2, // threshold
+            1 hours, // timelock delay
+            0.5 ether, // spending limit
+            1 days // spending period
         );
 
         vm.stopBroadcast();

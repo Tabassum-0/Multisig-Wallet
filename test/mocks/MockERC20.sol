@@ -61,6 +61,7 @@ contract FailingERC20 {
     function transfer(address, uint256) external pure returns (bool) {
         return false;
     }
+
     function balanceOf(address) external pure returns (uint256) {
         return 1000 ether;
     }
@@ -87,9 +88,7 @@ contract ReentrantAttacker {
         if (!attacked) {
             attacked = true;
             // Try to re-enter executeOnChainSigned — should revert with Reentrancy()
-            (bool success,) = target.call(
-                abi.encodeWithSignature("executeOnChainSigned(uint256)", txIndex)
-            );
+            (bool success,) = target.call(abi.encodeWithSignature("executeOnChainSigned(uint256)", txIndex));
             // We don't care if it fails — we just want to confirm it does
             (success); // suppress unused variable warning
         }
