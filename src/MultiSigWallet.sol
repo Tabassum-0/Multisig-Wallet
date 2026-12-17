@@ -2,7 +2,7 @@
 pragma solidity ^0.8.20;
 
 /**
- * @title AdvancedMultiSigWallet
+ * @title MultiSigWallet
  * @author Tabassum
  * @notice Production-grade multisig wallet inspired by Gnosis Safe.
  *
@@ -41,7 +41,7 @@ interface IERC20 {
     function balanceOf(address account) external view returns (uint256);
 }
 
-contract AdvancedMultiSigWallet {
+contract MultiSigWallet {
 
     /*//////////////////////////////////////////////////////////////
                                  ERRORS
