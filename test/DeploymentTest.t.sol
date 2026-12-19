@@ -9,6 +9,8 @@ import "./helpers/MultiSigTestBase.sol";
  */
 contract DeploymentTest is MultiSigTestBase {
 
+    event Deposit(address indexed sender, uint256 amount, uint256 balance);
+
     function test_Deploy_OwnersSetCorrectly() public view {
         address[] memory owners = wallet.getOwners();
         assertEq(owners.length, 3);
@@ -94,14 +96,13 @@ contract DeploymentTest is MultiSigTestBase {
         vm.deal(address(this), 5 ether);
         uint256 before = address(wallet).balance;
 
-        vm.expectEmit(true, false, false, true);
-        emit MultiSigWallet.Deposit(address(this), 1 ether, before + 1 ether);
+        vm.expectEmit(true, false, false, true, address(wallet));
+        emit Deposit(address(this), 1 ether, before + 1 ether);
 
         (bool ok,) = address(wallet).call{value: 1 ether}("");
         assertTrue(ok);
         assertEq(address(wallet).balance, before + 1 ether);
     }
-
     // ── Fuzz ──────────────────────────────────────────────────
 
     /// @dev Any valid threshold between 1 and 3 should deploy fine
